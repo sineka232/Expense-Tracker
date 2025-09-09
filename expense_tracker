@@ -1,0 +1,110 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+from datetime import datetime
+import os
+
+FILE_NAME = "expenses.csv"
+
+# Load or create CSV file
+def load_expenses():
+    if os.path.exists(FILE_NAME):
+        return pd.read_csv(FILE_NAME)
+    else:
+        return pd.DataFrame(columns=["Date", "Category", "Amount", "Description"])
+
+# Save expenses to CSV
+def save_expenses(df):
+    df.to_csv(FILE_NAME, index=False)
+
+# Add expense
+def add_expense():
+    date = datetime.now().strftime("%Y-%m-%d")
+    category = input("Enter category (Food/Travel/Bills/Other): ")
+    try:
+        amount = float(input("Enter amount: "))
+    except ValueError:
+        print("Invalid amount!")
+        return
+    description = input("Enter description: ")
+    
+    new_data = pd.DataFrame([[date, category, amount, description]],
+                             columns=["Date", "Category", "Amount", "Description"])
+    df = load_expenses()
+    df = pd.concat([df, new_data], ignore_index=True)
+    save_expenses(df)
+    print("✅ Expense added successfully!")
+
+# View all expenses
+def view_expenses():
+    df = load_expenses()
+    if df.empty:
+        print("No expenses found!")
+    else:
+        print("\nAll Expenses:\n", df.to_string(index=False))
+
+# Delete expense by index
+def delete_expense():
+    df = load_expenses()
+    if df.empty:
+        print("No expenses to delete!")
+        return
+    
+    print("\nExpenses:\n", df.to_string())
+    try:
+        idx = int(input("Enter index to delete: "))
+        if 0 <= idx < len(df):
+            df.drop(idx, inplace=True)
+            df.reset_index(drop=True, inplace=True)
+            save_expenses(df)
+            print("✅ Expense deleted!")
+        else:
+            print("Invalid index!")
+    except ValueError:
+        print("Invalid input!")
+
+# Show monthly spending chart
+def show_chart():
+    df = load_expenses()
+    if df.empty:
+        print("No data for chart!")
+        return
+    
+    df["Date"] = pd.to_datetime(df["Date"])
+    df["Month"] = df["Date"].dt.strftime("%Y-%m")
+    monthly_data = df.groupby(["Month", "Category"])["Amount"].sum().unstack().fillna(0)
+    
+    monthly_data.plot(kind="bar", stacked=True, figsize=(10, 6))
+    plt.title("Monthly Spending by Category")
+    plt.xlabel("Month")
+    plt.ylabel("Amount")
+    plt.legend(title="Category")
+    plt.tight_layout()
+    plt.show()
+
+# Main menu
+def main():
+    while True:
+        print("\n--- Personal Expense Tracker ---")
+        print("1. Add Expense")
+        print("2. View Expenses")
+        print("3. Delete Expense")
+        print("4. Show Monthly Spending Chart")
+        print("5. Exit")
+        
+        choice = input("Enter your choice: ")
+        if choice == "1":
+            add_expense()
+        elif choice == "2":
+            view_expenses()
+        elif choice == "3":
+            delete_expense()
+        elif choice == "4":
+            show_chart()
+        elif choice == "5":
+            print("Exiting...")
+            break
+        else:
+            print("Invalid choice!")
+
+if __name__ == "__main__":
+    main()
